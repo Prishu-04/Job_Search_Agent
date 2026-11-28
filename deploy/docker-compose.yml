@@ -1,0 +1,26 @@
+# Local development database ONLY. NOT run or verified in the Stage 1 sandbox (no Docker daemon there).
+# The image tag 'postgres:18' is an assumption based on PostgreSQL 18 being a supported major release
+# (postgresql.org versioning page, checked 2026-11-27); confirm the tag on Docker Hub before relying on it.
+#
+#   docker compose -f deploy/docker-compose.yml --env-file .env up -d
+#
+# JOBAGENT_PG_PASSWORD must be set in your local .env (see .env.example). No default is provided on purpose.
+services:
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: jobagent_admin
+      POSTGRES_PASSWORD: ${JOBAGENT_PG_PASSWORD:?set JOBAGENT_PG_PASSWORD in .env}
+      POSTGRES_DB: jobagent
+    ports:
+      - "127.0.0.1:55433:5432"     # bound to localhost only
+    volumes:
+      - jobagent_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U jobagent_admin -d jobagent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  jobagent_pgdata:

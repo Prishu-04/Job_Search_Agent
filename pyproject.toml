@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "jobagent"
+version = "0.1.0"
+description = "Autonomous multi-agent technology-industry job discovery system"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    # Orchestration (verified on PyPI 2026-11-27: langgraph 1.2.x line, Python >=3.10)
+    "langgraph>=1.2,<1.3",
+    "langgraph-checkpoint-postgres>=3.2,<4",
+    # Postgres driver (Psycopg 3). Pool is used by the checkpointer and workers.
+    "psycopg[binary,pool]>=3.2,<4",
+    # Typed models and configuration
+    "pydantic>=2.13,<3",
+    "pydantic-settings>=2.6,<3",
+    # Alembic needs SQLAlchemy as its engine. Capped below 2.1 on purpose: an earlier search suggested a
+    # 2.1 line exists (not re-verified), and Alembic compatibility with it is NOT verified (see D-007).
+    "sqlalchemy>=2.0.40,<2.1",
+    "alembic>=1.14,<2",
+    # HTTP client for connectors (used from Stage 3)
+    "httpx>=0.27,<1",
+    "tzdata",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-cov>=5",
+    "ruff>=0.8",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/jobagent"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = [
+    "db: needs a PostgreSQL database (set JOBAGENT_TEST_DATABASE_URL; its name must end in _test)",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106", "S608", "E501"]
+"migrations/*" = ["S608"]
